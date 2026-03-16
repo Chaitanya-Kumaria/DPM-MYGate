@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MyGate · Utility Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #0d0f14;
+            --surface: #151821;
+            --card: #1c2030;
+            --border: rgba(255, 255, 255, 0.07);
+            --border2: rgba(255, 255, 255, 0.13);
+            --text: #e8eaf0;
+            --muted: #7c8296;
+            --accent: #6c63ff;
+            --accent2: #00d4aa;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --info: #38bdf8;
+            --r: 12px;
+            --r2: 8px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ─ TOPBAR ─ */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            height: 56px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            letter-spacing: -0.2px
+        }
+
+        .logo-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #ff6b6b, #6c63ff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .view-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--card);
+            padding: 3px;
+            border-radius: 10px
+        }
+
+        .tab-btn {
+            padding: 5px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            background: transparent;
+            color: var(--muted);
+            transition: all .2s;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .society-chip {
+            background: var(--card);
+            border: 1px solid var(--border2);
+            border-radius: 99px;
+            padding: 4px 12px;
+            font-size: 12px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+        }
+
+        /* ─ VIEWS ─ */
+        .view {
+            display: none;
+            padding: 28px;
+            max-width: 1200px;
+            margin: 0 auto;
+            animation: fadein .3s ease
+        }
+
+        .view.active {
+            display: block
+        }
+
+        @keyframes fadein {
+            from {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        /* ─ SECTION HEADINGS ─ */
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .1em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            margin-top: 28px
+        }
+
+        .section-title:first-child {
+            margin-top: 0
+        }
+
+        /* ─ STAT CARDS ─ */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 0
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 18px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent-color, var(--accent));
+            opacity: .7;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 500;
+            letter-spacing: .05em;
+            text-transform: uppercase
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -1px;
+            margin: 4px 0 2px;
+            color: var(--text)
+        }
+
+        .stat-sub {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .stat-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-top: 6px;
+        }
+
+        .badge-up {
+            background: rgba(239, 68, 68, .15);
+            color: #ef4444
+        }
+
+        .badge-down {
+            background: rgba(34, 197, 94, .15);
+            color: #22c55e
+        }
+
+        .badge-neutral {
+            background: rgba(124, 130, 150, .15);
+            color: var(--muted)
+        }
+
+        /* ─ CARD ─ */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 22px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px
+        }
+
+        .card-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 18px
+        }
+
+        /* ─ TWO COLUMN ─ */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px
+        }
+
+        .three-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px
+        }
+
+        @media(max-width:720px) {
+
+            .two-col,
+            .three-col {
+                grid-template-columns: 1fr
+            }
+        }
+
+        /* ─ CAM BREAKDOWN (resident) ─ */
+        .cam-formula {
+            background: rgba(108, 99, 255, .1);
+            border: 1px solid rgba(108, 99, 255, .25);
+            border-radius: var(--r2);
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            color: var(--accent);
+        }
+
+        .amenity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .amenity-row {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .amenity-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .amenity-name {
+            flex: 1;
+            font-size: 13px;
+            color: var(--text)
+        }
+
+        .amenity-pct {
+            font-size: 12px;
+            color: var(--muted);
+            width: 36px;
+            text-align: right
+        }
+
+        .amenity-amt {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+            width: 72px;
+            text-align: right;
+            font-family: 'DM Mono', monospace
+        }
+
+        .amenity-bar-track {
+            flex: 0 0 80px;
+            height: 4px;
+            background: rgba(255, 255, 255, .07);
+            border-radius: 99px;
+            overflow: hidden
+        }
+
+        .amenity-bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width .6s ease
+        }
+
+        /* ─ TOWER TABLE ─ */
+        .tower-table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        .tower-table th {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 0 12px 10px;
+            text-align: left;
+        }
+
+        .tower-table td {
+            padding: 10px 12px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .tower-table tr:hover td {
+            background: rgba(255, 255, 255, .025)
+        }
+
+        .tower-id {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .anomaly-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(239, 68, 68, .12);
+            border: 1px solid rgba(239, 68, 68, .25);
+            color: #ef4444;
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .normal-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .2);
+            color: #22c55e;
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .variance-pos {
+            color: #ef4444;
+            font-family: 'DM Mono', monospace;
+            font-size: 12px
+        }
+
+        .variance-neg {
+            color: #22c55e;
+            font-family: 'DM Mono', monospace;
+            font-size: 12px
+        }
+
+        .variance-neu {
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+            font-size: 12px
+        }
+
+        /* ─ INSIGHT CARDS ─ */
+        .insight-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .insight-item {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            padding: 14px 16px;
+            border-radius: var(--r2);
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+
+        .insight-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+        }
+
+        .insight-icon.warn {
+            background: rgba(245, 158, 11, .15)
+        }
+
+        .insight-icon.tip {
+            background: rgba(0, 212, 170, .15)
+        }
+
+        .insight-icon.info {
+            background: rgba(56, 189, 248, .15)
+        }
+
+        .insight-content {
+            flex: 1
+        }
+
+        .insight-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 3px
+        }
+
+        .insight-detail {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5
+        }
+
+        .saving-badge {
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .2);
+            color: #22c55e;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 99px;
+            white-space: nowrap;
+            margin-top: 6px;
+            display: inline-block;
+            font-family: 'DM Mono', monospace;
+        }
+
+        /* ─ METER SUBMIT FORM ─ */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end
+        }
+
+        @media(max-width:600px) {
+            .form-grid {
+                grid-template-columns: 1fr 1fr
+            }
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            margin-bottom: 6px
+        }
+
+        .form-group select,
+        .form-group input[type=number] {
+            width: 100%;
+            padding: 9px 12px;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: var(--r2);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            outline: none;
+            transition: border-color .2s;
+        }
+
+        .form-group select:focus,
+        .form-group input:focus {
+            border-color: var(--accent)
+        }
+
+        .btn-primary {
+            padding: 9px 18px;
+            background: var(--accent);
+            border: none;
+            border-radius: var(--r2);
+            color: #fff;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity .2s;
+            white-space: nowrap;
+        }
+
+        .btn-primary:hover {
+            opacity: .85
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-left: 3px solid var(--success);
+            border-radius: var(--r2);
+            padding: 12px 18px;
+            font-size: 13px;
+            z-index: 999;
+            animation: fadein .3s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+        }
+
+        /* ─ LOADING ─ */
+        .skeleton {
+            background: linear-gradient(90deg, var(--card) 25%, var(--surface) 50%, var(--card) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: 6px;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0
+            }
+
+            100% {
+                background-position: -200% 0
+            }
+        }
+
+        /* ─ CHARTS ─ */
+        .chart-wrap {
+            position: relative;
+            height: 220px
+        }
+
+        .chart-wrap-tall {
+            position: relative;
+            height: 260px
+        }
+
+        /* ─ FILTER PILLS ─ */
+        .filter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 18px
+        }
+
+        .pill-btn {
+            padding: 5px 14px;
+            border-radius: 99px;
+            border: 1px solid var(--border2);
+            background: transparent;
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all .18s
+        }
+
+        .pill-btn:hover {
+            border-color: var(--accent);
+            color: var(--text)
+        }
+
+        .pill-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff
+        }
+
+        /* ─ VENDOR TABLE ─ */
+        .vtable {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        .vtable th {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 0 14px 10px;
+            text-align: left
+        }
+
+        .vtable td {
+            padding: 12px 14px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            vertical-align: middle
+        }
+
+        .vtable tr.vrow:hover td {
+            background: rgba(255, 255, 255, .025);
+            cursor: pointer
+        }
+
+        .vendor-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0
+        }
+
+        .vendor-name {
+            font-weight: 500;
+            color: var(--text);
+            font-size: 13px
+        }
+
+        .vendor-contact {
+            font-size: 11px;
+            color: var(--muted)
+        }
+
+        .score-hi {
+            color: #22c55e;
+            font-weight: 600
+        }
+
+        .score-mid {
+            color: #f59e0b;
+            font-weight: 600
+        }
+
+        .score-lo {
+            color: #ef4444;
+            font-weight: 600
+        }
+
+        .status-active {
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .22);
+            color: #22c55e;
+            padding: 2px 9px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500
+        }
+
+        .status-review {
+            background: rgba(245, 158, 11, .1);
+            border: 1px solid rgba(245, 158, 11, .22);
+            color: #f59e0b;
+            padding: 2px 9px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500
+        }
+
+        .alert-flag {
+            background: rgba(239, 68, 68, .12);
+            border: 1px solid rgba(239, 68, 68, .25);
+            color: #ef4444;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            margin-left: 6px
+        }
+
+        .expiry-flag {
+            background: rgba(245, 158, 11, .12);
+            border: 1px solid rgba(245, 158, 11, .25);
+            color: #f59e0b;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-left: 6px
+        }
+
+        /* ─ AUDIT DRAWER ─ */
+        .drawer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .6);
+            z-index: 200;
+            display: none;
+            align-items: flex-start;
+            justify-content: flex-end
+        }
+
+        .drawer-overlay.open {
+            display: flex
+        }
+
+        .drawer {
+            width: 420px;
+            min-height: 100vh;
+            background: var(--surface);
+            border-left: 1px solid var(--border2);
+            padding: 28px;
+            overflow-y: auto;
+            animation: slideIn .25s ease
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(40px);
+                opacity: 0
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1
+            }
+        }
+
+        .drawer-close {
+            background: var(--card);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            padding: 4px 12px;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 13px;
+            font-family: 'DM Sans', sans-serif
+        }
+
+        .audit-row {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .audit-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-top: 5px;
+            flex-shrink: 0
+        }
+
+        .audit-date {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace
+        }
+
+        .audit-proof {
+            font-size: 11px;
+            color: var(--accent);
+            margin-top: 2px
+        }
+
+        .audit-note {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .audit-amt {
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'DM Mono', monospace;
+            color: var(--text)
+        }
+
+        /* ─ PROJECTS ─ */
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px
+        }
+
+        .project-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 20px;
+            transition: border-color .2s
+        }
+
+        .project-card:hover {
+            border-color: var(--border2)
+        }
+
+        .proj-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 10px
+        }
+
+        .proj-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.3
+        }
+
+        .proj-vendor {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .proj-status-ip {
+            background: rgba(108, 99, 255, .12);
+            border: 1px solid rgba(108, 99, 255, .25);
+            color: #a78bfa;
+            padding: 2px 9px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500;
+            white-space: nowrap
+        }
+
+        .proj-status-done {
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .22);
+            color: #22c55e;
+            padding: 2px 9px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500
+        }
+
+        .proj-status-plan {
+            background: rgba(56, 189, 248, .1);
+            border: 1px solid rgba(56, 189, 248, .22);
+            color: #38bdf8;
+            padding: 2px 9px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 500
+        }
+
+        .progress-track {
+            height: 5px;
+            background: rgba(255, 255, 255, .07);
+            border-radius: 99px;
+            overflow: hidden;
+            margin: 10px 0 6px
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width .6s ease
+        }
+
+        .proj-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 10px
+        }
+
+        .proj-update {
+            font-size: 11px;
+            color: var(--muted);
+            padding: 8px 10px;
+            background: var(--surface);
+            border-radius: 6px;
+            margin-top: 10px;
+            line-height: 1.5;
+            border-left: 2px solid var(--border2)
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="topbar">
+        <div class="logo">
+            <div class="logo-icon">M</div>
+            MyGate <span style="color:var(--muted);font-weight:300;margin-left:2px">Utility Engine</span>
+        </div>
+        <div class="view-tabs">
+            <button class="tab-btn active" onclick="switchView('resident',event)">Resident</button>
+            <button class="tab-btn" onclick="switchView('rwa',event)">RWA dashboard</button>
+            <button class="tab-btn" onclick="switchView('vendors',event)">Vendors</button>
+            <button class="tab-btn" onclick="switchView('projects',event)">Projects</button>
+        </div>
+        <div class="society-chip" id="society-name">Loading…</div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ RESIDENT VIEW -->
+    <div class="view active" id="view-resident">
+
+        <p class="section-title">My monthly share</p>
+        <div class="stat-row" id="resident-stats">
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+        </div>
+
+        <p class="section-title" style="margin-top:24px">Where does your maintenance go?</p>
+        <div class="two-col">
+            <div class="card">
+                <div class="card-title">Cost breakdown by amenity</div>
+                <div class="card-sub">This month · all common areas</div>
+                <div class="chart-wrap">
+                    <canvas id="pie-chart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">CAM calculation</div>
+                <div class="card-sub">How your share is computed</div>
+                <div class="cam-formula" id="cam-formula">Loading formula…</div>
+                <div class="amenity-list" id="amenity-list"></div>
+            </div>
+        </div>
+
+        <p class="section-title" style="margin-top:24px">Society consumption trend</p>
+        <div class="card">
+            <div class="card-title">Monthly electricity & water usage</div>
+            <div class="card-sub">Last 12 months · entire society</div>
+            <div class="chart-wrap-tall">
+                <canvas id="trend-chart-resident"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ RWA VIEW -->
+    <div class="view" id="view-rwa">
+
+        <p class="section-title">Society overview</p>
+        <div class="stat-row" id="rwa-stats">
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+        </div>
+
+        <p class="section-title" style="margin-top:24px">Tower-wise consumption</p>
+        <div class="two-col">
+            <div class="card">
+                <div class="card-title">Electricity per tower</div>
+                <div class="card-sub">kWh this month · avg line shown</div>
+                <div class="chart-wrap">
+                    <canvas id="tower-elec-chart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Water per tower</div>
+                <div class="card-sub">Kilolitres this month · avg line shown</div>
+                <div class="chart-wrap">
+                    <canvas id="tower-water-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <p class="section-title" style="margin-top:24px">Tower detail</p>
+        <div class="card">
+            <table class="tower-table" id="tower-table">
+                <thead>
+                    <tr>
+                        <th>Tower</th>
+                        <th>Electricity (kWh)</th>
+                        <th>Variance</th>
+                        <th>Water (kL)</th>
+                        <th>Variance</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tower-tbody"></tbody>
+            </table>
+        </div>
+
+        <p class="section-title" style="margin-top:24px">Trend · last 12 months</p>
+        <div class="card">
+            <div class="card-title">Consumption over time</div>
+            <div class="card-sub">Electricity (kWh) and water (kL) monthly</div>
+            <div class="chart-wrap-tall">
+                <canvas id="trend-chart-rwa"></canvas>
+            </div>
+        </div>
+
+        <p class="section-title" style="margin-top:24px">Optimisation insights</p>
+        <div class="insight-list" id="insight-list"></div>
+
+        <p class="section-title" style="margin-top:24px">Submit meter reading</p>
+        <div class="card">
+            <div class="card-title">Manual meter entry</div>
+            <div class="card-sub">Upload readings when IoT sync is unavailable</div>
+            <div class="form-grid" style="margin-top:16px">
+                <div class="form-group">
+                    <label>Tower</label>
+                    <select id="m-tower">
+                        <option>A</option>
+                        <option>B</option>
+                        <option>C</option>
+                        <option>D</option>
+                        <option>E</option>
+                        <option>F</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Electricity (kWh)</label>
+                    <input type="number" id="m-elec" placeholder="e.g. 4820" />
+                </div>
+                <div class="form-group">
+                    <label>Water (kL)</label>
+                    <input type="number" id="m-water" placeholder="e.g. 210" />
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="btn-primary" onclick="submitReading()">Submit</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ VENDORS VIEW -->
+    <div class="view" id="view-vendors">
+        <p class="section-title">Vendor overview</p>
+        <div class="stat-row" id="vendor-stats">
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+        </div>
+        <p class="section-title" style="margin-top:24px">Vendor directory</p>
+        <div class="card">
+            <div class="filter-pills" id="vendor-filters"></div>
+            <table class="vtable">
+                <thead>
+                    <tr>
+                        <th>Vendor</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Monthly cost</th>
+                        <th>vs Budget</th>
+                        <th>Reliability</th>
+                    </tr>
+                </thead>
+                <tbody id="vendor-tbody"></tbody>
+            </table>
+        </div>
+        <p class="section-title" style="margin-top:24px">Spend vs budget by vendor</p>
+        <div class="card">
+            <div class="card-title">Monthly spend vs approved budget</div>
+            <div class="card-sub">Purple = actual spend · Teal = budget</div>
+            <div class="chart-wrap-tall"><canvas id="vendor-budget-chart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ PROJECTS VIEW -->
+    <div class="view" id="view-projects">
+        <p class="section-title">Projects overview</p>
+        <div class="stat-row" id="project-stats">
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+        </div>
+        <p class="section-title" style="margin-top:24px">Society projects</p>
+        <div class="filter-pills" id="project-filters"></div>
+        <div class="project-grid" id="project-grid"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ AUDIT DRAWER -->
+    <div class="drawer-overlay" id="audit-overlay" onclick="closeDrawer(event)">
+        <div class="drawer" id="audit-drawer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+                <div>
+                    <div style="font-weight:600;font-size:15px;color:var(--text)" id="drawer-title">Audit Trail</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px" id="drawer-sub"></div>
+                </div>
+                <button class="drawer-close"
+                    onclick="document.getElementById('audit-overlay').classList.remove('open')">Close</button>
+            </div>
+            <div id="drawer-content"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'https://mygate-utility.up.railway.app';    // same origin; change to 'https://your-backend.railway.app' for separate deploy
+        const SOC = 'prestige-sunrise';
+
+        // ── palette ──────────────────────────────────────────────────────────────────
+        const COLORS = ['#6c63ff', '#00d4aa', '#f59e0b', '#ef4444', '#38bdf8', '#a78bfa', '#34d399', '#fb923c', '#e879f9'];
+
+        // ── helpers ──────────────────────────────────────────────────────────────────
+        const fmt = n => '₹' + Number(n).toLocaleString('en-IN');
+        const fmtN = n => Number(n).toLocaleString('en-IN');
+
+        function showToast(msg) {
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.textContent = msg;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        async function get(path) {
+            const r = await fetch(API + path);
+            if (!r.ok) throw new Error(r.status);
+            return r.json();
+        }
+
+        // ── Chart defaults ───────────────────────────────────────────────────────────
+        Chart.defaults.color = '#7c8296';
+        Chart.defaults.font.family = "'DM Sans', sans-serif";
+        Chart.defaults.font.size = 11;
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+
+        let charts = {};
+        function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+        // ── RESIDENT VIEW ─────────────────────────────────────────────────────────────
+        async function loadResident() {
+            const [cam, trend] = await Promise.all([
+                get(`/api/cam-breakdown/${SOC}`),
+                get(`/api/trends/${SOC}?months=12`),
+            ]);
+
+            // stat cards
+            document.getElementById('society-name').textContent = cam.society;
+            document.getElementById('resident-stats').innerHTML = `
+    <div class="stat-card" style="--accent-color:#6c63ff">
+      <div class="stat-label">Your monthly share</div>
+      <div class="stat-value">${fmt(cam.per_unit_share)}</div>
+      <div class="stat-sub">per unit · ${fmtN(cam.units)} units total</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#00d4aa">
+      <div class="stat-label">Society total CAM</div>
+      <div class="stat-value">${fmt(cam.total_cam)}</div>
+      <div class="stat-sub">common area maintenance</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#f59e0b">
+      <div class="stat-label">Amenity categories</div>
+      <div class="stat-value">${cam.amenities.length}</div>
+      <div class="stat-sub">tracked this month</div>
+    </div>
+  `;
+
+            // formula
+            document.getElementById('cam-formula').textContent = cam.formula;
+
+            // amenity list
+            const list = document.getElementById('amenity-list');
+            list.innerHTML = cam.amenities.map((a, i) => `
+    <div class="amenity-row">
+      <div class="amenity-dot" style="background:${COLORS[i % COLORS.length]}"></div>
+      <div class="amenity-name">${a.name}</div>
+      <div class="amenity-bar-track">
+        <div class="amenity-bar-fill" style="width:${a.pct}%;background:${COLORS[i % COLORS.length]}"></div>
+      </div>
+      <div class="amenity-pct">${a.pct}%</div>
+      <div class="amenity-amt">${fmt(a.cost)}</div>
+    </div>
+  `).join('');
+
+            // pie chart
+            destroyChart('pie');
+            charts['pie'] = new Chart(document.getElementById('pie-chart'), {
+                type: 'doughnut',
+                data: {
+                    labels: cam.amenities.map(a => a.name),
+                    datasets: [{
+                        data: cam.amenities.map(a => a.cost),
+                        backgroundColor: COLORS,
+                        borderColor: '#1c2030',
+                        borderWidth: 2,
+                        hoverOffset: 6,
+                    }]
+                },
+                options: {
+                    cutout: '62%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${cam.amenities[ctx.dataIndex].pct}%)`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // trend chart
+            destroyChart('trend-r');
+            const labels = trend.trend.map(t => t.month);
+            charts['trend-r'] = new Chart(document.getElementById('trend-chart-resident'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Electricity (kWh)',
+                            data: trend.trend.map(t => t.electricity_kwh),
+                            borderColor: '#6c63ff', backgroundColor: 'rgba(108,99,255,.08)',
+                            tension: 0.4, fill: true, pointRadius: 3, pointHoverRadius: 5,
+                            yAxisID: 'y',
+                        },
+                        {
+                            label: 'Water (kL)',
+                            data: trend.trend.map(t => t.water_kl),
+                            borderColor: '#00d4aa', backgroundColor: 'rgba(0,212,170,.08)',
+                            tension: 0.4, fill: true, pointRadius: 3, pointHoverRadius: 5,
+                            yAxisID: 'y1',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { position: 'left', grid: { color: 'rgba(255,255,255,.05)' }, ticks: { callback: v => fmtN(v) + ' kWh' } },
+                        y1: { position: 'right', grid: { display: false }, ticks: { callback: v => v + ' kL' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 16 } } }
+                }
+            });
+        }
+
+        // ── RWA VIEW ──────────────────────────────────────────────────────────────────
+        async function loadRWA() {
+            const [towers, trend, insights, cam] = await Promise.all([
+                get(`/api/tower-stats/${SOC}`),
+                get(`/api/trends/${SOC}?months=12`),
+                get(`/api/insights/${SOC}`),
+                get(`/api/cam-breakdown/${SOC}`),
+            ]);
+
+            // stat cards
+            const totalE = towers.towers.reduce((s, t) => s + t.electricity_kwh, 0);
+            const totalW = towers.towers.reduce((s, t) => s + t.water_kl, 0);
+            const anomalies = towers.towers.filter(t => t.anomaly).length;
+            const insightSavings = insights.insights.filter(i => i.saving).reduce((s, i) => s + i.saving, 0);
+
+            document.getElementById('rwa-stats').innerHTML = `
+    <div class="stat-card" style="--accent-color:#6c63ff">
+      <div class="stat-label">Total electricity</div>
+      <div class="stat-value">${fmtN(totalE)}</div>
+      <div class="stat-sub">kWh this month</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#00d4aa">
+      <div class="stat-label">Total water</div>
+      <div class="stat-value">${fmtN(totalW)}</div>
+      <div class="stat-sub">kilolitres this month</div>
+    </div>
+    <div class="stat-card" style="--accent-color:${anomalies > 0 ? '#ef4444' : '#22c55e'}">
+      <div class="stat-label">Anomaly towers</div>
+      <div class="stat-value">${anomalies}</div>
+      <div class="stat-sub">${anomalies > 0 ? 'require attention' : 'all normal'}</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#f59e0b">
+      <div class="stat-label">Potential savings</div>
+      <div class="stat-value">${fmt(insightSavings)}</div>
+      <div class="stat-sub">identified this month</div>
+    </div>
+  `;
+
+            // tower table
+            document.getElementById('tower-tbody').innerHTML = towers.towers.map(t => {
+                const ev = t.electricity_variance_pct;
+                const wv = t.water_variance_pct;
+                const evClass = ev > 5 ? 'variance-pos' : ev < -5 ? 'variance-neg' : 'variance-neu';
+                const wvClass = wv > 5 ? 'variance-pos' : wv < -5 ? 'variance-neg' : 'variance-neu';
+                return `
+      <tr>
+        <td><div class="tower-id">${t.tower}</div></td>
+        <td style="font-family:'DM Mono',monospace">${fmtN(t.electricity_kwh)}</td>
+        <td><span class="${evClass}">${ev > 0 ? '+' : ''}${ev}%</span></td>
+        <td style="font-family:'DM Mono',monospace">${fmtN(t.water_kl)}</td>
+        <td><span class="${wvClass}">${wv > 0 ? '+' : ''}${wv}%</span></td>
+        <td>${t.anomaly
+                        ? '<span class="anomaly-pill">⚠ Anomaly</span>'
+                        : '<span class="normal-pill">✓ Normal</span>'}</td>
+      </tr>`;
+            }).join('');
+
+            // tower bar charts
+            const tLabels = towers.towers.map(t => 'Tower ' + t.tower);
+            const eBg = towers.towers.map(t => t.anomaly ? 'rgba(239,68,68,.7)' : 'rgba(108,99,255,.7)');
+            const avgE = towers.avg_electricity_kwh;
+            const avgW = towers.avg_water_kl;
+
+            destroyChart('te');
+            charts['te'] = new Chart(document.getElementById('tower-elec-chart'), {
+                type: 'bar',
+                data: {
+                    labels: tLabels,
+                    datasets: [
+                        { label: 'kWh', data: towers.towers.map(t => t.electricity_kwh), backgroundColor: eBg, borderRadius: 5 },
+                        { label: 'Average', data: Array(6).fill(avgE), type: 'line', borderColor: '#f59e0b', borderDash: [5, 3], borderWidth: 1.5, pointRadius: 0, fill: false }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { y: { grid: { color: 'rgba(255,255,255,.05)' } }, x: { grid: { display: false } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            destroyChart('tw');
+            charts['tw'] = new Chart(document.getElementById('tower-water-chart'), {
+                type: 'bar',
+                data: {
+                    labels: tLabels,
+                    datasets: [
+                        { label: 'kL', data: towers.towers.map(t => t.water_kl), backgroundColor: 'rgba(0,212,170,.65)', borderRadius: 5 },
+                        { label: 'Average', data: Array(6).fill(avgW), type: 'line', borderColor: '#f59e0b', borderDash: [5, 3], borderWidth: 1.5, pointRadius: 0, fill: false }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { y: { grid: { color: 'rgba(255,255,255,.05)' } }, x: { grid: { display: false } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // trend
+            destroyChart('trend-rwa');
+            charts['trend-rwa'] = new Chart(document.getElementById('trend-chart-rwa'), {
+                type: 'bar',
+                data: {
+                    labels: trend.trend.map(t => t.month),
+                    datasets: [
+                        { label: 'Electricity (kWh)', data: trend.trend.map(t => t.electricity_kwh), backgroundColor: 'rgba(108,99,255,.6)', borderRadius: 4, yAxisID: 'y' },
+                        { label: 'Water (kL)', data: trend.trend.map(t => t.water_kl), backgroundColor: 'rgba(0,212,170,.5)', borderRadius: 4, yAxisID: 'y1' },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { position: 'left', grid: { color: 'rgba(255,255,255,.05)' }, ticks: { callback: v => fmtN(v) } },
+                        y1: { position: 'right', grid: { display: false } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 16 } } }
+                }
+            });
+
+            // insights
+            const icons = { warning: '⚠', tip: '✦', info: 'i' };
+            document.getElementById('insight-list').innerHTML = insights.insights.map(ins => `
+    <div class="insight-item">
+      <div class="insight-icon ${ins.type}">${icons[ins.type] || '·'}</div>
+      <div class="insight-content">
+        <div class="insight-title">${ins.title}</div>
+        <div class="insight-detail">${ins.detail}</div>
+        ${ins.saving ? `<span class="saving-badge">Save ${fmt(ins.saving)}/month</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+        }
+
+        // ── METER SUBMIT ──────────────────────────────────────────────────────────────
+        async function submitReading() {
+            const tower = document.getElementById('m-tower').value;
+            const elec = parseFloat(document.getElementById('m-elec').value);
+            const water = parseFloat(document.getElementById('m-water').value);
+            if (!elec || !water) { showToast('Please enter both electricity and water readings.'); return; }
+            try {
+                const r = await fetch(API + '/api/meter-reading', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tower, electricity_kwh: elec, water_kl: water }),
+                });
+                const data = await r.json();
+                showToast(data.message);
+                document.getElementById('m-elec').value = '';
+                document.getElementById('m-water').value = '';
+            } catch (e) {
+                showToast('Could not submit reading. Is the backend running?');
+            }
+        }
+
+        // ── VENDORS ──────────────────────────────────────────────────────────────────
+        const CAT_ICON = { Security: '🛡', Plumbing: '🔧', Diesel: '⛽', 'Water Tankers': '💧', Housekeeping: '🧹', Electrical: '⚡' };
+
+        async function loadVendors(cat) {
+            const url = `/api/vendors/${SOC}` + (cat && cat !== 'all' ? `?category=${encodeURIComponent(cat)}` : '');
+            const [data, full] = await Promise.all([get(url), get(`/api/vendors/${SOC}`)]);
+
+            document.getElementById('vendor-stats').innerHTML = `
+    <div class="stat-card" style="--accent-color:#6c63ff">
+      <div class="stat-label">Monthly spend</div>
+      <div class="stat-value">${fmt(full.total_monthly_spend)}</div>
+      <div class="stat-sub">across ${full.vendors.length} vendors</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#f59e0b">
+      <div class="stat-label">Approved budget</div>
+      <div class="stat-value">${fmt(full.total_monthly_budget)}</div>
+      <div class="stat-sub">monthly allocation</div>
+    </div>
+    <div class="stat-card" style="--accent-color:${full.budget_variance_pct > 0 ? '#ef4444' : '#22c55e'}">
+      <div class="stat-label">Budget variance</div>
+      <div class="stat-value">${full.budget_variance_pct > 0 ? '+' : ''}${full.budget_variance_pct}%</div>
+      <div class="stat-sub">${full.budget_variance_pct > 0 ? 'over budget' : 'under budget'}</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#ef4444">
+      <div class="stat-label">Alerts</div>
+      <div class="stat-value">${full.vendors.filter(v => v.benchmark_alert || v.expiry_alert).length}</div>
+      <div class="stat-sub">require attention</div>
+    </div>`;
+
+            const cats = ['all', ...full.categories];
+            document.getElementById('vendor-filters').innerHTML = cats.map(f =>
+                `<button class="pill-btn ${(!cat && f === 'all') || f === cat ? 'active' : ''}" onclick="loadVendors('${f}')">${f === 'all' ? 'All' : f}</button>`
+            ).join('');
+
+            document.getElementById('vendor-tbody').innerHTML = data.vendors.map(v => {
+                const sc = v.score >= 7 ? 'score-hi' : v.score >= 5 ? 'score-mid' : 'score-lo';
+                const st = v.status === 'active' ? 'status-active' : 'status-review';
+                const stLabel = v.status === 'active' ? 'Active' : 'In-Review';
+                const vb = v.vs_budget_pct;
+                const vbClass = vb > 10 ? 'variance-pos' : vb < 0 ? 'variance-neg' : 'variance-neu';
+                return `
+      <tr class="vrow" onclick="openAudit('${v.id}','${v.name}','${v.category}')">
+        <td><div style="display:flex;align-items:center;gap:10px">
+          <div class="vendor-avatar">${CAT_ICON[v.category] || '🏢'}</div>
+          <div>
+            <div class="vendor-name">${v.name}${v.benchmark_alert ? `<span class="alert-flag">⚠ +${v.above_avg_pct}% avg</span>` : ''}</div>
+            <div class="vendor-contact">${v.contact}${v.expiry_alert ? `<span class="expiry-flag"> · Expires ${v.days_to_expiry}d</span>` : ''}</div>
+          </div></div></td>
+        <td style="color:var(--muted)">${v.category}</td>
+        <td><span class="${st}">${stLabel}</span></td>
+        <td><span class="${sc}">${v.score}/10</span></td>
+        <td style="font-family:'DM Mono',monospace">${fmt(v.monthly_cost)}</td>
+        <td><span class="${vbClass}">${vb > 0 ? '+' : ''}${vb}%</span></td>
+        <td style="font-family:'DM Mono',monospace">${v.reliability}%</td>
+      </tr>`;
+            }).join('');
+
+            destroyChart('vb');
+            charts['vb'] = new Chart(document.getElementById('vendor-budget-chart'), {
+                type: 'bar',
+                data: {
+                    labels: full.vendors.map(v => v.name.split(' ').slice(0, 2).join(' ')),
+                    datasets: [
+                        { label: 'Actual spend', data: full.vendors.map(v => v.monthly_cost), backgroundColor: 'rgba(108,99,255,.75)', borderRadius: 5 },
+                        { label: 'Budget', data: full.vendors.map(v => v.budget), backgroundColor: 'rgba(0,212,170,.35)', borderRadius: 5 },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { callback: v => '₹' + (v / 1000).toFixed(0) + 'k' } }, x: { grid: { display: false } } },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 16 } } }
+                }
+            });
+        }
+
+        async function openAudit(id, name, cat) {
+            document.getElementById('drawer-title').textContent = name;
+            document.getElementById('drawer-sub').textContent = cat + ' · Payment audit trail';
+            document.getElementById('drawer-content').innerHTML = '<div style="color:var(--muted);font-size:13px">Loading…</div>';
+            document.getElementById('audit-overlay').classList.add('open');
+            const data = await get(`/api/vendors/${SOC}/${id}/audit`);
+            document.getElementById('drawer-content').innerHTML = data.audit_trail.map(a => `
+    <div class="audit-row">
+      <div class="audit-dot"></div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="audit-date">${a.date}</div>
+          <div class="audit-amt">${fmt(a.amount)}</div>
+        </div>
+        <div class="audit-proof">${a.proof}</div>
+        <div class="audit-note">${a.note}</div>
+      </div>
+    </div>`).join('');
+        }
+
+        function closeDrawer(e) {
+            if (e.target === document.getElementById('audit-overlay'))
+                document.getElementById('audit-overlay').classList.remove('open');
+        }
+
+        // ── PROJECTS ─────────────────────────────────────────────────────────────────
+        const PROJ_STATUS_CLASS = { 'in-progress': 'proj-status-ip', completed: 'proj-status-done', planning: 'proj-status-plan' };
+        const PROJ_STATUS_LABEL = { 'in-progress': 'In Progress', completed: 'Completed', planning: 'Planning' };
+        const PROJ_BAR_COLOR = { 'in-progress': '#6c63ff', completed: '#22c55e', planning: '#38bdf8' };
+
+        async function loadProjects(filter) {
+            const url = `/api/projects/${SOC}` + (filter && filter !== 'all' ? `?status=${filter}` : '');
+            const [data, full] = await Promise.all([get(url), get(`/api/projects/${SOC}`)]);
+
+            document.getElementById('project-stats').innerHTML = `
+    <div class="stat-card" style="--accent-color:#6c63ff">
+      <div class="stat-label">Total project budget</div>
+      <div class="stat-value">${fmt(full.total_project_budget)}</div>
+      <div class="stat-sub">all society projects</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#f59e0b">
+      <div class="stat-label">Amount spent</div>
+      <div class="stat-value">${fmt(full.total_project_spent)}</div>
+      <div class="stat-sub">${Math.round(full.total_project_spent / full.total_project_budget * 100)}% of total budget</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#a78bfa">
+      <div class="stat-label">In progress</div>
+      <div class="stat-value">${full.active_count}</div>
+      <div class="stat-sub">active projects</div>
+    </div>`;
+
+            const statuses = ['all', 'in-progress', 'completed', 'planning'];
+            document.getElementById('project-filters').innerHTML = statuses.map(s =>
+                `<button class="pill-btn ${(!filter && s === 'all') || s === filter ? 'active' : ''}" onclick="loadProjects('${s}')">${s === 'all' ? 'All' : PROJ_STATUS_LABEL[s]}</button>`
+            ).join('');
+
+            document.getElementById('project-grid').innerHTML = data.projects.map(p => `
+    <div class="project-card">
+      <div class="proj-header">
+        <div>
+          <div class="proj-title">${p.title}</div>
+          <div class="proj-vendor">${p.vendor}</div>
+        </div>
+        <span class="${PROJ_STATUS_CLASS[p.status]}">${PROJ_STATUS_LABEL[p.status]}</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${p.progress_pct}%;background:${PROJ_BAR_COLOR[p.status]}"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
+        <span>${p.progress_pct}% complete</span><span>${p.category}</span>
+      </div>
+      <div class="proj-meta">
+        <span>Budget: <strong style="color:var(--text)">${fmt(p.budget)}</strong></span>
+        <span>Spent: <strong style="color:var(--text)">${fmt(p.spent)}</strong></span>
+      </div>
+      <div class="proj-meta" style="margin-top:4px">
+        <span>${p.start_date} → ${p.end_date}</span>
+        <span style="color:${p.budget_utilisation_pct > 90 ? '#ef4444' : 'var(--muted)'}">${p.budget_utilisation_pct}% budget used</span>
+      </div>
+      ${p.updates.length ? `<div class="proj-update"><strong style="color:var(--text)">${p.updates[0].date}</strong> — ${p.updates[0].note}</div>` : ''}
+    </div>`).join('');
+        }
+
+        // ── VIEW SWITCH ───────────────────────────────────────────────────────────────
+        let loaded = { resident: false, rwa: false, vendors: false, projects: false };
+        const loaders = { resident: loadResident, rwa: loadRWA, vendors: loadVendors, projects: loadProjects };
+
+        function switchView(name, e) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('view-' + name).classList.add('active');
+            (e || event).currentTarget.classList.add('active');
+            if (!loaded[name]) { loaded[name] = true; loaders[name](); }
+        }
+
+        // ── BOOT ──────────────────────────────────────────────────────────────────────
+        loadResident();
+        loaded.resident = true;
+    </script>
+</body>
+
+</html>
