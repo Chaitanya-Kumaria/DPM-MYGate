@@ -176,6 +176,39 @@ PROJECTS = [
     },
 ]
 
+COMMON_AREA_RENTALS = [
+    {
+        "id": "r1", "vendor": "Fresh Veggies Daily", "area_type": "Kiosk A (Main Gate)",
+        "start_date": "2025-01-01", "end_date": "2025-06-30",
+        "monthly_rent": 8000, "status": "active",
+        "payment_status": "paid", "last_payment_date": "2025-03-01",
+        "contact": "Ramesh Singh"
+    },
+    {
+        "id": "r2", "vendor": "Spring Fest Exhibition", "area_type": "Clubhouse Hall",
+        "start_date": "2025-03-22", "end_date": "2025-03-24",
+        "monthly_rent": 15000, "status": "upcoming",
+        "payment_status": "pending", "last_payment_date": None,
+        "contact": "Event Co."
+    },
+    {
+        "id": "r3", "vendor": "Quick Bite Food Truck", "area_type": "Parking Bay 4",
+        "start_date": "2025-02-01", "end_date": "2025-12-31",
+        "monthly_rent": 12000, "status": "active",
+        "payment_status": "paid", "last_payment_date": "2025-03-05",
+        "contact": "Arun Kumar"
+    }
+]
+
+WASTE_DATA = {
+    "A": {"wet": 450, "dry": 320, "hazardous": 15, "recyclable": 110},
+    "B": {"wet": 480, "dry": 310, "hazardous": 20, "recyclable": 105},
+    "C": {"wet": 420, "dry": 290, "hazardous": 10, "recyclable": 95},
+    "D": {"wet": 550, "dry": 380, "hazardous": 25, "recyclable": 130}, # higher population
+    "E": {"wet": 460, "dry": 300, "hazardous": 12, "recyclable": 100},
+    "F": {"wet": 440, "dry": 315, "hazardous": 18, "recyclable": 115},
+}
+
 def _months_back(n: int) -> list[dict]:
     now = datetime.now()
     result = []
@@ -364,3 +397,62 @@ def get_projects(society_id: str, status: Optional[str] = None):
     total_spent  = sum(p["spent"]  for p in PROJECTS)
     enriched = [{**p, "budget_utilisation_pct": round(p["spent"] / p["budget"] * 100, 1) if p["budget"] else 0, "remaining_budget": p["budget"] - p["spent"]} for p in projects]
     return {"society": SOCIETIES[society_id]["name"], "total_project_budget": total_budget, "total_project_spent": total_spent, "active_count": sum(1 for p in PROJECTS if p["status"] == "in-progress"), "projects": enriched}
+
+
+@app.get("/api/common-area-rentals/{society_id}")
+def get_common_area_rentals(society_id: str):
+    if society_id not in SOCIETIES:
+        raise HTTPException(404, "Society not found")
+    
+    total_monthly_rent = sum(r["monthly_rent"] for r in COMMON_AREA_RENTALS if r["status"] == "active")
+    total_pending = sum(r["monthly_rent"] for r in COMMON_AREA_RENTALS if r["payment_status"] == "pending")
+    active_rentals = sum(1 for r in COMMON_AREA_RENTALS if r["status"] == "active")
+
+    return {
+        "society": SOCIETIES[society_id]["name"],
+        "total_monthly_rent": total_monthly_rent,
+        "total_pending_dues": total_pending,
+        "active_rentals_count": active_rentals,
+        "rentals": COMMON_AREA_RENTALS
+    }
+
+@app.get("/api/waste-management/{society_id}")
+def waste_management(society_id: str):
+    if society_id not in SOCIETIES:
+        raise HTTPException(404, "Society not found")
+        
+    towers_data = []
+    total_wet = total_dry = total_hazardous = total_recyclable = 0
+
+    for tower, data in WASTE_DATA.items():
+        total = sum(data.values())
+        segregated_pct = round(((data["dry"] + data["recyclable"]) / total) * 100, 1) if total > 0 else 0
+        
+        towers_data.append({
+            "tower": tower,
+            "wet_kg": data["wet"],
+            "dry_kg": data["dry"],
+            "hazardous_kg": data["hazardous"],
+            "recyclable_kg": data["recyclable"],
+            "total_kg": total,
+            "segregation_pct": segregated_pct
+        })
+        
+        total_wet += data["wet"]
+        total_dry += data["dry"]
+        total_hazardous += data["hazardous"]
+        total_recyclable += data["recyclable"]
+
+    total_waste = total_wet + total_dry + total_hazardous + total_recyclable
+    total_segregated_pct = round(((total_dry + total_recyclable) / total_waste) * 100, 1) if total_waste > 0 else 0
+
+    return {
+        "society": SOCIETIES[society_id]["name"],
+        "total_waste_kg": total_waste,
+        "total_wet_kg": total_wet,
+        "total_dry_kg": total_dry,
+        "total_hazardous_kg": total_hazardous,
+        "total_recyclable_kg": total_recyclable,
+        "total_segregated_pct": total_segregated_pct,
+        "towers": towers_data
+    }

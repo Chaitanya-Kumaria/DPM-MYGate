@@ -1056,6 +1056,30 @@
         <p class="section-title" style="margin-top:24px">Optimisation insights</p>
         <div class="insight-list" id="insight-list"></div>
 
+        <p class="section-title" style="margin-top:24px">Waste Management</p>
+        <div class="stat-row" id="waste-stats">
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+        </div>
+
+        <div class="two-col" style="margin-top:16px">
+            <div class="card">
+                <div class="card-title">Waste by Tower</div>
+                <div class="card-sub">Stacked breakdown (kg) this month</div>
+                <div class="chart-wrap">
+                    <canvas id="waste-tower-chart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Waste Distribution</div>
+                <div class="card-sub">Society-wide composition</div>
+                <div class="chart-wrap">
+                    <canvas id="waste-pie-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
         <p class="section-title" style="margin-top:24px">Submit meter reading</p>
         <div class="card">
             <div class="card-title">Manual meter entry</div>
@@ -1121,6 +1145,28 @@
             <div class="card-title">Monthly spend vs approved budget</div>
             <div class="card-sub">Purple = actual spend · Teal = budget</div>
             <div class="chart-wrap-tall"><canvas id="vendor-budget-chart"></canvas></div>
+        </div>
+
+        <!-- NEW: Common Area Rentals -->
+        <p class="section-title" style="margin-top:24px">Common area rentals</p>
+        <div class="stat-row" id="common-area-stats">
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+            <div class="stat-card skeleton" style="height:90px"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+            <table class="vtable">
+                <thead>
+                    <tr>
+                        <th>Vendor</th>
+                        <th>Area Type</th>
+                        <th>Duration</th>
+                        <th>Payment Status</th>
+                        <th>Monthly Rent</th>
+                    </tr>
+                </thead>
+                <tbody id="common-area-tbody"></tbody>
+            </table>
         </div>
     </div>
 
@@ -1426,6 +1472,70 @@
       </div>
     </div>
   `).join('');
+
+            // Waste Management
+            try {
+                const waste = await get(`/api/waste-management/${SOC}`);
+                document.getElementById('waste-stats').innerHTML = `
+    <div class="stat-card" style="--accent-color:#f59e0b">
+      <div class="stat-label">Total Waste Generated</div>
+      <div class="stat-value">${fmtN(waste.total_waste_kg)} kg</div>
+      <div class="stat-sub">across all towers</div>
+    </div>
+    <div class="stat-card" style="--accent-color:${waste.total_segregated_pct >= 80 ? '#22c55e' : '#ef4444'}">
+      <div class="stat-label">Segregation Rate</div>
+      <div class="stat-value">${waste.total_segregated_pct}%</div>
+      <div class="stat-sub">dry & recyclable combined</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#38bdf8">
+      <div class="stat-label">Largest Category</div>
+      <div class="stat-value">${fmtN(waste.total_wet_kg)} kg</div>
+      <div class="stat-sub">wet waste collected</div>
+    </div>
+  `;
+
+                destroyChart('w-pie');
+                charts['w-pie'] = new Chart(document.getElementById('waste-pie-chart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Wet', 'Dry', 'Recyclable', 'Hazardous'],
+                        datasets: [{
+                            data: [waste.total_wet_kg, waste.total_dry_kg, waste.total_recyclable_kg, waste.total_hazardous_kg],
+                            backgroundColor: ['#38bdf8', '#f59e0b', '#22c55e', '#ef4444'],
+                            borderColor: '#1c2030',
+                            borderWidth: 2,
+                        }]
+                    },
+                    options: {
+                        cutout: '65%',
+                        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 16 } } }
+                    }
+                });
+
+                destroyChart('w-bar');
+                charts['w-bar'] = new Chart(document.getElementById('waste-tower-chart'), {
+                    type: 'bar',
+                    data: {
+                        labels: waste.towers.map(t => 'Tower ' + t.tower),
+                        datasets: [
+                            { label: 'Wet', data: waste.towers.map(t => t.wet_kg), backgroundColor: '#38bdf8' },
+                            { label: 'Dry', data: waste.towers.map(t => t.dry_kg), backgroundColor: '#f59e0b' },
+                            { label: 'Recyclable', data: waste.towers.map(t => t.recyclable_kg), backgroundColor: '#22c55e' },
+                            { label: 'Hazardous', data: waste.towers.map(t => t.hazardous_kg), backgroundColor: '#ef4444' }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: {
+                            x: { stacked: true, grid: { display: false } },
+                            y: { stacked: true, grid: { color: 'rgba(255,255,255,.05)' } }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            } catch (e) {
+                console.error("Could not fetch waste stats", e);
+            }
         }
 
         // ── METER SUBMIT ──────────────────────────────────────────────────────────────
@@ -1522,6 +1632,50 @@
                     plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 16 } } }
                 }
             });
+
+            // Common Area Rentals
+            const rentalsUrl = `/api/common-area-rentals/${SOC}`;
+            try {
+                const rentData = await get(rentalsUrl);
+                document.getElementById('common-area-stats').innerHTML = `
+    <div class="stat-card" style="--accent-color:#6c63ff">
+      <div class="stat-label">Total Monthly Rent</div>
+      <div class="stat-value">${fmt(rentData.total_monthly_rent)}</div>
+      <div class="stat-sub">from active rentals</div>
+    </div>
+    <div class="stat-card" style="--accent-color:#00d4aa">
+      <div class="stat-label">Active Rentals</div>
+      <div class="stat-value">${rentData.active_rentals_count}</div>
+      <div class="stat-sub">currently ongoing</div>
+    </div>
+    <div class="stat-card" style="--accent-color:${rentData.total_pending_dues > 0 ? '#ef4444' : '#22c55e'}">
+      <div class="stat-label">Pending Dues</div>
+      <div class="stat-value">${fmt(rentData.total_pending_dues)}</div>
+      <div class="stat-sub">${rentData.total_pending_dues > 0 ? 'requires follow-up' : 'all clear'}</div>
+    </div>`;
+
+                document.getElementById('common-area-tbody').innerHTML = rentData.rentals.map(r => {
+                    const pst = r.payment_status === 'paid' ? 'status-active' : 'status-review';
+                    return `
+      <tr class="vrow">
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="vendor-avatar">🏪</div>
+            <div>
+              <div class="vendor-name">${r.vendor}</div>
+              <div class="vendor-contact">${r.contact}</div>
+            </div>
+          </div>
+        </td>
+        <td style="color:var(--muted)">${r.area_type}</td>
+        <td style="font-size:12px;color:var(--muted)">${r.start_date} <br/>to ${r.end_date}</td>
+        <td><span class="${pst}" style="text-transform:capitalize">${r.payment_status}</span></td>
+        <td style="font-family:'DM Mono',monospace;font-weight:500;">${fmt(r.monthly_rent)}</td>
+      </tr>`;
+                }).join('');
+            } catch (e) {
+                console.error("Could not fetch common area rentals", e);
+            }
         }
 
         async function openAudit(id, name, cat) {
